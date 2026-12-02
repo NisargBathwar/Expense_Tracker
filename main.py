@@ -1,12 +1,11 @@
 
-from fastapi import FastAPI , Depends
-from models import Expense
+from fastapi import FastAPI , Depends , HTTPException
+from models import Expense , ExpenseCreate
 from datetime import date
 import database_models
 from database import engine
 from database import SessionLocal
 from sqlalchemy.orm import Session
-
 
 app = FastAPI()
 
@@ -43,12 +42,12 @@ def get_db():
 def welcome():
     return "Welcome To The Expense Manager"
 
-@app.get("/expenses")
+@app.get("/expenses" , response_model=list[Expense])
 def get_expenses(db : Session = Depends(get_db)):
     list = db.query(database_models.Expense).all()
     return list
 
-@app.get("/expenses/{id}")
+@app.get("/expenses/{id}" ,response_model=Expense)
 def get_expenses_id(id : int , db : Session = Depends(get_db)):
 
     req = db.query(database_models.Expense).filter(database_models.Expense.id == id).first()
@@ -56,14 +55,14 @@ def get_expenses_id(id : int , db : Session = Depends(get_db)):
     if req : 
         return req
 
-    return "Not Found"
+    raise HTTPException(status_code=404 , detail="Expense Not Found")
 
 
 
-@app.post("/expenses")
-def add_expense(expense : Expense , db : Session = Depends(get_db)):
+@app.post("/expenses" , response_model=Expense)
+def add_expense(expense : ExpenseCreate , db : Session = Depends(get_db)):
 
-    new_expense = database_models.Expense(**expense.model_dump(exclude={"id"}))
+    new_expense = database_models.Expense(**expense.model_dump())
     db.add(new_expense)
     db.commit()
     db.refresh(new_expense)
@@ -71,8 +70,8 @@ def add_expense(expense : Expense , db : Session = Depends(get_db)):
 
     return new_expense
 
-@app.put("/expenses/{id}")
-def update_expense(id : int , nexpense : Expense , db : Session = Depends(get_db)):
+@app.put("/expenses/{id}" , response_model=Expense)
+def update_expense(id : int , nexpense : ExpenseCreate , db : Session = Depends(get_db)):
 
     ud = db.query(database_models.Expense).filter(database_models.Expense.id == id).first()
 
@@ -86,7 +85,7 @@ def update_expense(id : int , nexpense : Expense , db : Session = Depends(get_db
         return ud
 
 
-    return "Not Found"
+    raise HTTPException(status_code=404 , detail="Expense Not Found")
 
 @app.delete("/expenses/{id}")
 def delete_expense(id : int , db : Session = Depends(get_db)):
@@ -98,5 +97,5 @@ def delete_expense(id : int , db : Session = Depends(get_db)):
         db.commit()
         return dt
     
-    return "Not Found"
+    raise HTTPException(status_code=404 , detail="Expense Not Found")
             

@@ -9,3 +9,10 @@ class Expense(BaseModel):
     description : str  
     date : date
     note : Optional[str] = None
+
+class ExpenseCreate(BaseModel):
+    title : str
+    amount : float
+    description : str
+    date : date
+    note : Optional[str] = None
