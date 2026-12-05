@@ -1,0 +1,9 @@
+{
+  "outputDirectory": "frontend",
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://expense-tracker-api-ar2s.onrender.com/:path*"
+    }
+  ]
+}
