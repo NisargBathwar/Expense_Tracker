@@ -4,10 +4,10 @@ A small static frontend for the Expense Tracker API. It supports account creatio
 
 ## Deploy
 
-The repository root contains `vercel.json`. Import the GitHub repository into Vercel with the project root set to `.` and the Framework Preset set to **Other**. The config publishes this folder and proxies `/api/*` to the live API, so the browser uses the frontend's own origin and does not need a separate CORS change.
+The Render service serves the frontend at `/` and the API at `/api`. The root `render.yaml` starts `web_app.py`, which mounts the existing API and serves this folder from the same origin. Push changes to `main` to trigger a Render deploy.
 
-After deployment, open the Vercel URL, create an account, and add an expense. The API service may take a little time to wake after inactivity on its free plan.
+After deployment, open the existing Render service URL, create an account, and add an expense. The API service may take a little time to wake after inactivity on its free plan.
 
 ## Local preview
 
-Because the API proxy is configured at Vercel, preview the frontend through a Vercel deployment to use sign-in and expense features. Opening `index.html` directly will display the interface but API requests will not be proxied.
+Opening `index.html` directly will display the interface, but API requests need the app served from the Render service so `/api` resolves to the mounted backend.
