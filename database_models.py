@@ -15,6 +15,7 @@ class Expense(Base):
     description= Column(String)
     date = Column(Date)
     note = Column(String)
+    category = Column(String)
 
 class User(Base):
 

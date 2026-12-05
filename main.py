@@ -1,7 +1,7 @@
 
 from fastapi import FastAPI , Depends , HTTPException
 from models import Expense , ExpenseCreate , UserCreate , UserLogin
-from datetime import date
+from datetime import date , datetime
 import database_models
 from database import engine
 from database import SessionLocal
@@ -10,6 +10,7 @@ from auth import verify_password , hash_password , create_access_token , SECRET_
 from fastapi.security import OAuth2PasswordBearer , OAuth2PasswordRequestForm
 import jwt
 from jwt.exceptions import InvalidTokenError
+from sqlalchemy import func , extract
 
 
 app = FastAPI()
@@ -17,8 +18,8 @@ app = FastAPI()
 database_models.Base.metadata.create_all(bind = engine)
 
 expenses_list = [
-    Expense(id = 1 , title = "Dinner" , amount=19.99, description="Night Dinner" , date=date(2026,12,12)) ,
-    Expense(id = 2 , title = "Movie" , amount =10.00 , description = "Movie Night" , date=date(2026,12,12))
+    Expense(id = 1   , title = "Dinner" , amount=19.99, description="Night Dinner" , date=date(2026,12,12), category="Entertainment") ,
+    Expense(id = 2 , title = "Movie" , amount =10.00 , description = "Movie Night" , date=date(2026,12,12) , category="Entertainment")
 ]
 
 def init_db():
@@ -63,6 +64,39 @@ def get_current_user(token : str = Depends(oauth2_scheme) , db : Session = Depen
         raise HTTPException(status_code=401 , detail="Could not validate")
 
     return user
+
+
+@app.get("/expense/summary")
+def expense_summary(db : Session = Depends(get_db) , cu : database_models.User = Depends(get_current_user)):
+
+    now = datetime.now()
+
+    base_filter = (
+        database_models.Expense.user_id == cu.id , 
+        extract("year" , database_models.Expense.date) == now.year , 
+        extract("month" , database_models.Expense.date) == now.month 
+    )
+
+    rows = (
+        db.query(database_models.Expense.category , func.sum(database_models.Expense.amount)) 
+        .filter(*base_filter)
+        .group_by(database_models.Expense.category)
+        .all()
+    )
+
+    monthly_total = (
+        db.query(func.sum(database_models.Expense.amount))
+        .filter(*base_filter)
+        .scalar()
+    ) or 0 
+
+    return {
+        "month" : now.strftime("%B %Y") , 
+        "monthly_total" : monthly_total , 
+        "categories" : [
+            {"category" : category , "total" : total or 0} for category ,total in rows
+        ]
+    } 
 
 @app.get("/expense/current_user")
 def current_user(cu : database_models.User = Depends(get_current_user)):

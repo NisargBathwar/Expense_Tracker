@@ -9,6 +9,7 @@ class Expense(BaseModel):
     description : str  
     date : date
     note : Optional[str] = None
+    category : str
 
 class ExpenseCreate(BaseModel):
     title : str
@@ -16,6 +17,7 @@ class ExpenseCreate(BaseModel):
     description : str
     date : date
     note : Optional[str] = None
+    category : str 
 
 class UserCreate(BaseModel):
     email : str
